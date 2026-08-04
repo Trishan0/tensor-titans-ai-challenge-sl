@@ -1,7 +1,7 @@
 import { ExtractedProductAttributes, ProductCategory } from '@/types';
-import { VISION_OUTPUT_SCHEMA, VISION_SYSTEM_PROMPT } from './schema';
+import { VISION_OUTPUT_SCHEMA, VISION_EXTRACTION_SYSTEM_PROMPT, ALLOWED_CATEGORIES } from './schema';
 
-export { VISION_OUTPUT_SCHEMA, VISION_SYSTEM_PROMPT };
+export { VISION_OUTPUT_SCHEMA, VISION_EXTRACTION_SYSTEM_PROMPT, ALLOWED_CATEGORIES };
 
 /**
  * Member 1 Responsibility:
@@ -21,9 +21,22 @@ export async function extractProductAttributes(
   }
 
   try {
-    // In production, instantiate @google/genai SDK or fetch call passing VISION_OUTPUT_SCHEMA:
-    // const ai = new GoogleGenAI({ apiKey });
-    // const response = await ai.models.generateContent({ ... })
+    // Single Multimodal Call combining Image + User Text Description:
+    // const contents = [];
+    // if (imageBufferBase64) {
+    //   contents.push({ inlineData: { mimeType: 'image/jpeg', data: imageBufferBase64 } });
+    // }
+    // contents.push({ text: `Declared Category: ${declaredCategory || 'Auto-detect'}\nUser Description: ${textDescription}` });
+    //
+    // const response = await ai.models.generateContent({
+    //   model: 'gemini-1.5-flash',
+    //   systemInstruction: VISION_EXTRACTION_SYSTEM_PROMPT,
+    //   contents,
+    //   config: {
+    //     responseMimeType: 'application/json',
+    //     responseSchema: VISION_OUTPUT_SCHEMA,
+    //   },
+    // });
 
     return getMockExtractedAttributes(declaredCategory || 'spices', textDescription);
   } catch (error) {
