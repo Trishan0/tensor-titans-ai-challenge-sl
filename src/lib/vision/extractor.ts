@@ -1,4 +1,7 @@
 import { ExtractedProductAttributes, ProductCategory } from '@/types';
+import { VISION_OUTPUT_SCHEMA, VISION_SYSTEM_PROMPT } from './schema';
+
+export { VISION_OUTPUT_SCHEMA, VISION_SYSTEM_PROMPT };
 
 /**
  * Member 1 Responsibility:
@@ -18,9 +21,9 @@ export async function extractProductAttributes(
   }
 
   try {
-    // In production, instantiate @google/genai SDK or fetch call:
+    // In production, instantiate @google/genai SDK or fetch call passing VISION_OUTPUT_SCHEMA:
     // const ai = new GoogleGenAI({ apiKey });
-    // response = await ai.models.generateContent(...)
+    // const response = await ai.models.generateContent({ ... })
 
     return getMockExtractedAttributes(declaredCategory || 'spices', textDescription);
   } catch (error) {
@@ -42,6 +45,10 @@ function getMockExtractedAttributes(
     netWeightOrDimensions: '250g',
     countryOfOriginLabel: description.toLowerCase().includes('sri lanka'),
     hsCodeDetected: category === 'spices' ? '0906.11' : '6109.10',
+    hasIngredientsList: category === 'food_processing' || category === 'spices',
+    hasExpiryAndBatchInfo: category === 'food_processing' || category === 'spices',
+    hasNutritionalPanel: category === 'food_processing',
+    hasCareInstructions: category === 'garments',
     visibleQualityMarkers: ['SLS Quality Seal Visible', 'Clean Packaging'],
     warningsOrDefects: description.toLowerCase().includes('weight')
       ? []

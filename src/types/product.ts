@@ -9,6 +9,10 @@ export interface ExtractedProductAttributes {
   netWeightOrDimensions?: string;
   countryOfOriginLabel: boolean;
   hsCodeDetected?: string;
+  hasIngredientsList?: boolean;
+  hasExpiryAndBatchInfo?: boolean;
+  hasNutritionalPanel?: boolean;
+  hasCareInstructions?: boolean;
   visibleQualityMarkers?: string[];
   warningsOrDefects?: string[];
   extractedAt: string;
