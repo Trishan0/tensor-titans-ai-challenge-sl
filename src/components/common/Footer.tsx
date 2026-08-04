@@ -5,9 +5,7 @@ export function Footer() {
         <p className="font-medium text-slate-300">
           ExportReady — AI Export-Readiness Copilot for Sri Lankan SMEs
         </p>
-        <p className="text-xs text-slate-500 mt-1">
-          AI Challenge Sri Lanka 2026 | SDG 9: Industry, Innovation & Infrastructure
-        </p>
+
       </div>
     </footer>
   );

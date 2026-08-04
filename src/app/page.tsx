@@ -6,7 +6,7 @@ import { ScoreCard } from '@/components/results/ScoreCard';
 import { GapAnalysis } from '@/components/results/GapAnalysis';
 import { DocumentHub } from '@/components/documents/DocumentHub';
 import { ComplianceReport, ExtractedProductAttributes, GeneratedDocumentsBundle, ProductCategory } from '@/types';
-import { Sparkles, CheckCircle2, ShieldCheck, FileCheck } from 'lucide-react';
+
 
 export default function HomePage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -43,10 +43,7 @@ export default function HomePage() {
     <div className="space-y-10">
       {/* Hero Header */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5" />
-          AI Challenge Sri Lanka 2026 — SDG 9 Solution
-        </div>
+
         <h1 className="text-4xl md:text-5xl font-black text-slate-100 tracking-tight leading-tight">
           Transform Your Product Into An <br />
           <span className="bg-gradient-to-r from-emerald-400 to-teal-200 bg-clip-text text-transparent">
