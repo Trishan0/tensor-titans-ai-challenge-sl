@@ -1,0 +1,35 @@
+{
+  "category": "food_processing",
+  "sectorName": "Processed Food & Beverages (Coconut Products, Jams, Chutneys, Tea)",
+  "governingBodies": ["SLSI", "EDB", "Food Control Administration (Ministry of Health)"],
+  "rules": [
+    {
+      "id": "food_ingredients_list",
+      "requirement": "Itemized Ingredients & Allergen Declaration",
+      "governingBody": "SLSI",
+      "severity": "critical",
+      "description": "Must list all ingredients in descending order of weight and highlight common allergens according to SLS 892."
+    },
+    {
+      "id": "food_expiry_date",
+      "requirement": "Manufacture & Expiry Date Formatting",
+      "governingBody": "SLSI",
+      "severity": "critical",
+      "description": "Clear display of MFG Date, EXP Date, and Batch/Lot Number."
+    },
+    {
+      "id": "food_nutritional_panel",
+      "requirement": "Nutritional Information Panel",
+      "governingBody": "SLSI",
+      "severity": "warning",
+      "description": "Energy, protein, fat, carbohydrates per 100g or serving size."
+    },
+    {
+      "id": "food_origin_tag",
+      "requirement": "Country of Origin Tag",
+      "governingBody": "EDB",
+      "severity": "critical",
+      "description": "Must state 'Product of Sri Lanka' on packaging label."
+    }
+  ]
+}

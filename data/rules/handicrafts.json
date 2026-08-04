@@ -1,0 +1,28 @@
+{
+  "category": "handicrafts",
+  "sectorName": "Handicrafts, Woodenware, Mask Arts & Brass Crafts",
+  "governingBodies": ["National Craft Council", "EDB", "SLSI"],
+  "rules": [
+    {
+      "id": "handicraft_material_cert",
+      "requirement": "Sustainable Timber / Raw Material Declaration",
+      "governingBody": "EDB",
+      "severity": "warning",
+      "description": "For wooden crafts, timber species declaration and eco-compliance clearance."
+    },
+    {
+      "id": "handicraft_origin",
+      "requirement": "Authentic Sri Lankan Craft Seal & Country of Origin",
+      "governingBody": "EDB",
+      "severity": "critical",
+      "description": "Sticker, engraving, or tag declaring product of Sri Lanka."
+    },
+    {
+      "id": "handicraft_dimensions",
+      "requirement": "Dimensions & Packaging Specification",
+      "governingBody": "SLSI",
+      "severity": "info",
+      "description": "Outer box packing details and fragile item warnings for export transit."
+    }
+  ]
+}

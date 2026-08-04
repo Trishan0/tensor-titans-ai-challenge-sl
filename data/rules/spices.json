@@ -1,0 +1,35 @@
+{
+  "category": "spices",
+  "sectorName": "Spices & Essential Oils (Ceylon Cinnamon, Pepper, Cardamom, Cloves)",
+  "governingBodies": ["SLSI", "EDB", "Department of Export Agriculture"],
+  "rules": [
+    {
+      "id": "spice_hs_code",
+      "requirement": "Valid HS Code Designation",
+      "governingBody": "EDB",
+      "severity": "critical",
+      "description": "Must specify accurate HS Code (e.g., 0906.11 for Ceylon Cinnamon quills)."
+    },
+    {
+      "id": "spice_net_weight",
+      "requirement": "Net Weight & Metric Unit Declaration",
+      "governingBody": "SLSI",
+      "severity": "critical",
+      "description": "Product label or packaging must specify net content in grams/kilograms according to SLS 126."
+    },
+    {
+      "id": "spice_origin_tag",
+      "requirement": "Country of Origin Tag ('Made in Sri Lanka' / 'Pure Ceylon')",
+      "governingBody": "EDB",
+      "severity": "critical",
+      "description": "Packaging must clearly display country of origin declaration."
+    },
+    {
+      "id": "spice_moisture_content",
+      "requirement": "Moisture & Quality Grade Certification",
+      "governingBody": "SLSI",
+      "severity": "warning",
+      "description": "Moisture content must comply with maximum permissible limits specified in SLS standards for export spices."
+    }
+  ]
+}

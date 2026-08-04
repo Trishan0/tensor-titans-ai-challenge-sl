@@ -1,0 +1,35 @@
+{
+  "category": "garments",
+  "sectorName": "Apparel, Textiles & Handloom Products",
+  "governingBodies": ["SLSI", "EDB", "Joint Apparel Association Forum (JAAF)"],
+  "rules": [
+    {
+      "id": "garment_fiber_content",
+      "requirement": "Fiber Percentage & Material Composition Label",
+      "governingBody": "SLSI",
+      "severity": "critical",
+      "description": "Garment care tag must indicate exact percentage of cotton, polyester, silk, etc."
+    },
+    {
+      "id": "garment_care_instructions",
+      "requirement": "Standardized Care Symbols & Instructions",
+      "governingBody": "SLSI",
+      "severity": "critical",
+      "description": "Washing, bleaching, drying, and ironing instructions must follow ISO 3758 / SLS symbols."
+    },
+    {
+      "id": "garment_origin_label",
+      "requirement": "Country of Origin Tag",
+      "governingBody": "EDB",
+      "severity": "critical",
+      "description": "Label must contain 'Made in Sri Lanka' clearly visible on the inner seam or main tag."
+    },
+    {
+      "id": "garment_hs_code",
+      "requirement": "Garment Classification HS Code",
+      "governingBody": "EDB",
+      "severity": "warning",
+      "description": "Proper HS code (e.g., Chapter 61/62 for knitted or woven apparel)."
+    }
+  ]
+}
