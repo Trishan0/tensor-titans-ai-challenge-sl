@@ -6,6 +6,7 @@ import { ScoreCard } from '@/components/results/ScoreCard';
 import { GapAnalysis } from '@/components/results/GapAnalysis';
 import { DocumentHub } from '@/components/documents/DocumentHub';
 import { ComplianceReport, ExtractedProductAttributes, GeneratedDocumentsBundle, ProductCategory } from '@/types';
+import { ShieldCheck } from 'lucide-react';
 
 
 export default function HomePage() {
