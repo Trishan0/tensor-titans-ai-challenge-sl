@@ -8,7 +8,10 @@ export interface ProductSpecSheet {
   packagingDetails: string;
   complianceCertifications: string[];
   generatedAt: string;
+  productSummary?: string;
 }
+
+export type DocType = 'specSheet' | 'checklist' | 'invoice' | 'all';
 
 export interface ExportReadinessChecklist {
   productId: string;
@@ -51,3 +54,4 @@ export interface GeneratedDocumentsBundle {
     invoicePdf?: string;
   };
 }
+
