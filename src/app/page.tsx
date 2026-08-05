@@ -70,7 +70,11 @@ export default function HomePage() {
             <div className="space-y-6">
               <ScoreCard report={analysisResult.compliance} />
               <GapAnalysis gaps={analysisResult.compliance.missingRequirements} />
-              <DocumentHub documents={analysisResult.documents} />
+              <DocumentHub
+                documents={analysisResult.documents}
+                attributes={analysisResult.attributes}
+                compliance={analysisResult.compliance}
+              />
             </div>
           </div>
         </div>
