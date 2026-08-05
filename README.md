@@ -40,6 +40,29 @@ ExportReady is an AI-powered web platform designed to help Sri Lankan Small & Me
 
 ---
 
+## ⚖️ Compliance Gap-Analysis Prompt Engineering Module (`src/lib/compliance/`)
+
+### Key Design Principles:
+1. **Strict Grounded Reasoning (Zero Regulation Hallucinations)**: The LLM is **never** asked to recall regulations or compliance items from memory.
+2. **Rules Provided as Data**: Sector rules (`spices.json`, `garments.json`, etc.) are passed directly in the prompt payload (`rules_json`), forcing the model to perform comparison and explanation over supplied data.
+3. **Structured JSON Gap Output**: Produces `readiness_score` (0-100), `missing_required`, `missing_recommended`, and specific `notes` explaining why each missing item matters for export clearance.
+
+### Prompt Template:
+```text
+System: You are a compliance checker. You will be given (1) extracted product 
+attributes, (2) a list of required and recommended export documentation items 
+for that product category. Compare them and identify which required/recommended 
+items are missing or unclear based on the attributes. Do not invent additional 
+requirements beyond the list provided. Output JSON: 
+{ readiness_score: 0-100, missing_required: [...], missing_recommended: [...], 
+  notes: "one sentence per missing item explaining why it matters" }
+
+User: Attributes: {extracted_json}
+Requirements for category "{category}": {rules_json}
+```
+
+---
+
 ## 👥 Team Workspaces & Responsibilities
 
 | Member | Responsibility | Key Code Directories |
