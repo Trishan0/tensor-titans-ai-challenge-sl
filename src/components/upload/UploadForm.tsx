@@ -1,101 +1,247 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Upload, FileText, Sparkles, ArrowRight } from 'lucide-react';
-import { ProductCategory } from '@/types';
+import { useCallback, useState } from "react";
+import { useDropzone } from "react-dropzone";
+import { useRouter } from "next/navigation";
+import {
+  UploadCloud,
+  Loader2,
+  ArrowRight,
+  Lightbulb,
+  Check,
+  FileText,
+  Sparkles,
+} from "lucide-react";
+import { ProductCategory } from "@/types";
+
+const captureTips = [
+  "Ensure good lighting; avoid glare on glossy labels.",
+  "Capture nutritional facts panel flat and straight.",
+  "Include barcode and lot number if visible.",
+];
 
 interface UploadFormProps {
-  onAnalyze: (data: { category: ProductCategory; description: string; imageBase64?: string }) => void;
-  isLoading: boolean;
+  onAnalyze?: (data: { category: ProductCategory; description: string; imageBase64?: string }) => Promise<void>;
+  isLoading?: boolean;
 }
 
-export function UploadForm({ onAnalyze, isLoading }: UploadFormProps) {
-  const [category, setCategory] = useState<ProductCategory>('spices');
-  const [description, setDescription] = useState('');
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+export function UploadForm({ onAnalyze, isLoading: externalLoading }: UploadFormProps) {
+  const router = useRouter();
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
+  const [category, setCategory] = useState<ProductCategory>("spices");
+  const [description, setDescription] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const onDrop = useCallback((accepted: File[]) => {
+    const picked = accepted[0];
+    if (!picked) return;
+    setFile(picked);
+    setPreview(URL.createObjectURL(picked));
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImageBase64(reader.result as string);
+    };
+    reader.readAsDataURL(picked);
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] },
+    maxFiles: 1,
+  });
+
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onAnalyze({
-      category,
-      description,
-      imageBase64: imagePreview || undefined,
-    });
-  };
+    if (!description && !file) {
+      setError("Please add a product photo or description before submitting.");
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      if (onAnalyze) {
+        await onAnalyze({
+          category,
+          description,
+          imageBase64: imageBase64 || undefined,
+        });
+      } else {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category,
+            description,
+            imageBase64: imageBase64 || undefined,
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          router.push(`/results/demo-001`);
+        } else {
+          throw new Error(data.error || "Analysis failed.");
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const isLoading = externalLoading || submitting;
 
   return (
-    <form onSubmit={handleSubmit} className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl backdrop-blur">
-      <div className="space-y-6">
-        <div>
-          <label className="block text-sm font-semibold text-slate-200 mb-2">
-            1. Select Product Export Category
-          </label>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { id: 'spices', name: 'Spices & Oils' },
-              { id: 'garments', name: 'Garments & Apparel' },
-              { id: 'handicrafts', name: 'Handicrafts & Arts' },
-              { id: 'food_processing', name: 'Processed Food' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setCategory(item.id as ProductCategory)}
-                className={`py-3 px-4 rounded-xl text-sm font-medium border text-left transition ${
-                  category === item.id
-                    ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 ring-1 ring-emerald-500'
-                    : 'border-slate-800 bg-slate-950/50 text-slate-400 hover:border-slate-700'
-                }`}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-slate-200 mb-2">
-            2. Upload Product Photo(s)
-          </label>
-          <div className="border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-xl p-6 text-center cursor-pointer bg-slate-950/40 transition">
-            <Upload className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-            <p className="text-sm font-medium text-slate-300">
-              Drag & drop product photos or <span className="text-emerald-400 underline">browse</span>
+    <form onSubmit={handleSubmit}>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+        {/* Left Column: Upload + Category + Description */}
+        <div className="space-y-6 lg:col-span-2">
+          {/* Export Category Card */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+            <h3 className="mb-2 text-lg font-bold text-slate-900 dark:text-slate-100">
+              Select Export Category
+            </h3>
+            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+              Evaluates specific SLSI & EDB standards for your product sector.
             </p>
-            <p className="text-xs text-slate-500 mt-1">PNG, JPG up to 10MB</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { id: "spices", name: "Spices & Oils" },
+                { id: "garments", name: "Garments & Textiles" },
+                { id: "handicrafts", name: "Handicrafts & Arts" },
+                { id: "food_processing", name: "Processed Food" },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCategory(item.id as ProductCategory)}
+                  className={`rounded-lg border p-3 text-left text-xs font-bold transition-all ${
+                    category === item.id
+                      ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500"
+                      : "border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700"
+                  }`}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Photo Upload Card */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 shadow-sm">
+            <h3 className="mb-2 text-lg font-bold text-slate-900 dark:text-slate-100">
+              Product Photography
+            </h3>
+            <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
+              Upload clear images of the product, including packaging labels and ingredients for AI extraction.
+            </p>
+
+            <div
+              {...getRootProps()}
+              className={`group flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-10 transition-all ${
+                isDragActive
+                  ? "border-slate-400 dark:border-slate-500 bg-slate-100 dark:bg-slate-800"
+                  : "border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              }`}
+            >
+              <input {...getInputProps()} />
+              {preview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={preview}
+                  alt="Product preview"
+                  className="h-40 w-40 rounded-lg object-cover shadow-sm"
+                />
+              ) : (
+                <>
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white dark:bg-slate-800 shadow-sm transition-transform group-hover:scale-110">
+                    <UploadCloud className="h-8 w-8 text-slate-400 transition-colors group-hover:text-slate-900 dark:group-hover:text-white" />
+                  </div>
+                  <p className="mb-1 text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Drag and drop files here
+                  </p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500">
+                    Support PNG, JPG, WEBP up to 10MB
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Description Card */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 shadow-sm">
+            <h3 className="mb-2 text-lg font-bold text-slate-900 dark:text-slate-100">
+              Product Description & Specs
+            </h3>
+            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+              Describe ingredients, packaging materials, net weight, or batch number.
+            </p>
+            <textarea
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="E.g., Ceylon Cinnamon Alba grade 250g packaged in sealed glass jars for European export..."
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-slate-400 focus:outline-none dark:focus:border-slate-500"
+            />
+          </div>
+
+          {error && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950 p-4 text-xs font-bold text-rose-600 dark:text-rose-400">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 dark:bg-emerald-600 py-4 text-sm font-bold text-white shadow-lg shadow-slate-900/10 dark:shadow-emerald-950/20 transition-all hover:bg-slate-800 dark:hover:bg-emerald-500 active:scale-[0.99] disabled:opacity-50"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Analyzing SLSI / EDB Compliance...
+              </>
+            ) : (
+              <>
+                Analyze Compliance & Generate Spec Sheet
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Right Column: Tips & Guidelines */}
+        <div className="space-y-6">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+            <div className="mb-4 flex items-center gap-2 text-slate-900 dark:text-slate-100">
+              <Lightbulb className="h-5 w-5 text-amber-500" />
+              <h4 className="font-bold">Photography Tips</h4>
+            </div>
+            <ul className="space-y-3">
+              {captureTips.map((tip, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-500" />
+                  <span>{tip}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+            <div className="mb-3 flex items-center gap-2 text-slate-900 dark:text-slate-100">
+              <Sparkles className="h-5 w-5 text-emerald-500" />
+              <h4 className="font-bold">What happens next?</h4>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Gemini Vision extracts product parameters, checks against SLSI/EDB rules engine, and generates PDF export spec sheets and checklists.
+            </p>
           </div>
         </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-slate-200 mb-2">
-            3. Product Description & Specifications
-          </label>
-          <textarea
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe your product (e.g. Pure Ceylon Cinnamon quills 250g packaged in sealed pouch for European B2B buyers...)"
-            className="w-full rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm text-slate-200 placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={isLoading || !description}
-          className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 font-semibold text-white shadow-lg shadow-emerald-900/40 flex items-center justify-center gap-2 transition disabled:opacity-50"
-        >
-          {isLoading ? (
-            <>
-              <Sparkles className="w-5 h-5 animate-spin" />
-              Running AI Compliance Extraction Pipeline...
-            </>
-          ) : (
-            <>
-              Analyze Export Readiness & Generate Specs
-              <ArrowRight className="w-5 h-5" />
-            </>
-          )}
-        </button>
       </div>
     </form>
   );

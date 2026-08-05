@@ -1,0 +1,145 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { User, Mail, Lock, ArrowRight, ShieldCheck, Loader2 } from "lucide-react";
+
+export default function RegisterPage() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => {
+      router.push("/upload");
+    }, 600);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8 bg-white dark:bg-slate-900 p-10 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 relative overflow-hidden">
+        
+        {/* Dynamic backdrop accent */}
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-500 via-teal-600 to-emerald-500"></div>
+
+        <div className="text-center">
+          <Link href="/" className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 dark:bg-emerald-600 text-white mb-3 shadow-md hover:scale-105 transition-transform">
+            <ShieldCheck className="h-7 w-7" />
+          </Link>
+          <h2 className="text-3xl font-extrabold text-slate-900 dark:text-slate-100">
+            Create an account
+          </h2>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Join ExportReady to streamline your SME export compliance
+          </p>
+        </div>
+        
+        <form className="mt-8 space-y-6" onSubmit={handleRegister}>
+          <div className="space-y-4 rounded-md shadow-sm">
+            <div>
+              <label htmlFor="full-name" className="sr-only">
+                Full Name
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <User className="h-5 w-5 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                </div>
+                <input
+                  id="full-name"
+                  name="name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  required
+                  className="appearance-none rounded-lg relative block w-full px-3 py-3 pl-10 border border-slate-200 dark:border-slate-700 placeholder-slate-400 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm bg-slate-50 dark:bg-slate-800 transition-all duration-200"
+                  placeholder="Full Name"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="email-address" className="sr-only">
+                Email address
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Mail className="h-5 w-5 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                </div>
+                <input
+                  id="email-address"
+                  name="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                  className="appearance-none rounded-lg relative block w-full px-3 py-3 pl-10 border border-slate-200 dark:border-slate-700 placeholder-slate-400 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm bg-slate-50 dark:bg-slate-800 transition-all duration-200"
+                  placeholder="Email address"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <label htmlFor="password" className="sr-only">
+                Password
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                </div>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                  className="appearance-none rounded-lg relative block w-full px-3 py-3 pl-10 border border-slate-200 dark:border-slate-700 placeholder-slate-400 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm bg-slate-50 dark:bg-slate-800 transition-all duration-200"
+                  placeholder="Password"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-bold rounded-lg text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-all duration-200 shadow-md disabled:opacity-60"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                  Creating Account...
+                </>
+              ) : (
+                <>
+                  Create Account
+                  <span className="absolute right-0 inset-y-0 flex items-center pr-3">
+                    <ArrowRight className="h-5 w-5 text-white/70 group-hover:text-white transition-colors duration-200" aria-hidden="true" />
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+
+        <div className="mt-6 text-center">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Already have an account?{" "}
+            <Link href="/login" className="font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
