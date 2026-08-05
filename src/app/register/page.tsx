@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User, Mail, Lock, ArrowRight, ShieldCheck, Loader2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -11,13 +12,29 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
+    setError("");
+    const { data, error: authError } = await createClient().auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: name },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/upload`,
+      },
+    });
+    setLoading(false);
+    if (authError) return setError(authError.message);
+    if (data.session) {
       router.push("/upload");
-    }, 600);
+      router.refresh();
+    } else {
+      setMessage("Check your email to confirm your account, then sign in.");
+    }
   };
 
   return (
@@ -38,6 +55,8 @@ export default function RegisterPage() {
             Join ExportReady to streamline your SME export compliance
           </p>
         </div>
+        {message && <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">{message}</div>}
+        {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-center text-xs font-bold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">{error}</div>}
         
         <form className="mt-8 space-y-6" onSubmit={handleRegister}>
           <div className="space-y-4 rounded-md shadow-sm">

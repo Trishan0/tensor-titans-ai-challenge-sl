@@ -1,7 +1,7 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { ComplianceReport, ExtractedProductAttributes } from "@/types";
 import {
   Download,
   FileCheck2,
@@ -9,59 +9,36 @@ import {
   Receipt,
   RotateCcw,
   Sparkles,
-  CheckCircle,
 } from "lucide-react";
 import ScoreGauge from "@/components/results/ScoreGauge";
 import AttributeCard from "@/components/results/AttributeCard";
 import ComplianceGap from "@/components/results/ComplianceGap";
 import DocumentCard from "@/components/documents/DocumentCard";
 
-const mockResult = {
-  id: "demo-001",
-  productName: "Ceylon Cinnamon - Alba Grade",
-  category: "Spices & Essential Oils",
-  market: "European Union (EU)",
-  batchId: "CIN-2026-04",
-  createdAt: "2026-08-01",
-  complianceScore: 82,
-  attributes: {
-    material: "Pure Cinnamomum verum (Ceylon Cinnamon)",
-    packaging: "Sealed food-grade glass jar",
-    sizeCues: "250g net weight, Alba quills",
-    qualityIssues: ["Missing batch expiry date formatting"],
-  },
-  missingItems: [
-    {
-      title: "Batch Expiry & Origin Labeling (SLSI 81)",
-      description: "Package label must explicitly state 'Country of Origin: Sri Lanka' in English and German for EU entry.",
-      severity: "error" as const,
-    },
-    {
-      title: "Moisture Content Certificate (EDB)",
-      description: "Moisture levels should be certified under 12.5% for international transit stability.",
-      severity: "warning" as const,
-    },
-  ],
-  documents: {
-    specSheetUrl: "/api/generate-pdf?type=spec",
-    checklistUrl: "/api/generate-pdf?type=checklist",
-    invoiceUrl: "/api/generate-pdf?type=invoice",
-  },
-};
+const categoryNames: Record<string, string> = { spices: "Spices & Essential Oils", garments: "Garments & Textiles", handicrafts: "Handicrafts & Arts", food_processing: "Processed Food" };
 
-export default function ResultsPage() {
-  const data = mockResult;
-  const [downloadingZip, setDownloadingZip] = useState(false);
-  const [zipSuccess, setZipSuccess] = useState(false);
-
-  const handleExportZip = () => {
-    setDownloadingZip(true);
-    setTimeout(() => {
-      setDownloadingZip(false);
-      setZipSuccess(true);
-      window.open(`/api/export-zip?product=${encodeURIComponent(data.productName)}`, "_blank");
-      setTimeout(() => setZipSuccess(false), 3000);
-    }, 800);
+export default async function ResultsPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("analyses").select("id, overall_score, created_at, report, products(*)").eq("id", id).single();
+  if (!row) notFound();
+  const product = Array.isArray(row.products) ? row.products[0] : row.products;
+  if (!product) notFound();
+  const report = row.report as ComplianceReport;
+  const attributes = product.extracted_attributes as ExtractedProductAttributes;
+  const data = {
+    productName: product.name,
+    category: categoryNames[product.category] || product.category,
+    batchId: row.id.slice(0, 8).toUpperCase(),
+    complianceScore: row.overall_score,
+    attributes: {
+      material: attributes.materialComposition?.join(", ") || "Not identified",
+      packaging: attributes.packagingType || "Not identified",
+      sizeCues: attributes.netWeightOrDimensions || "Not identified",
+      qualityIssues: attributes.warningsOrDefects || [],
+    },
+    missingItems: report.missingRequirements.map((item) => ({ title: item.title, description: item.remediationStep || item.description, severity: item.severity === "critical" ? "error" as const : "warning" as const })),
+    extractionSource: attributes.extractionSource || "unknown",
   };
 
   return (
@@ -90,28 +67,13 @@ export default function ResultsPage() {
             <RotateCcw className="h-3.5 w-3.5" />
             Re-Analyze
           </Link>
-          <button
-            onClick={handleExportZip}
-            disabled={downloadingZip}
+          <a
+            href={`/api/export-zip?analysisId=${id}`}
             className="flex items-center gap-2 rounded bg-slate-900 dark:bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50"
           >
-            {zipSuccess ? (
-              <>
-                <CheckCircle className="h-3.5 w-3.5 text-emerald-300" />
-                Package Exported!
-              </>
-            ) : downloadingZip ? (
-              <>
-                <Download className="h-3.5 w-3.5 animate-bounce" />
-                Building ZIP Bundle...
-              </>
-            ) : (
-              <>
-                <Download className="h-3.5 w-3.5" />
-                Export Complete Package (.zip)
-              </>
-            )}
-          </button>
+            <Download className="h-3.5 w-3.5" />
+            Export analysis summary
+          </a>
         </div>
       </div>
 
@@ -126,14 +88,14 @@ export default function ResultsPage() {
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-emerald-500" />
-                Gemini Vision Extracted Attributes
+                Extracted Product Attributes
               </h3>
               <p className="text-xs text-slate-400 dark:text-slate-500">
                 Automatically identified parameters from product photo and description
               </p>
             </div>
             <span className="rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-              Vision Confidence 96%
+              {data.extractionSource === "gemini" ? "Gemini extraction" : data.extractionSource === "ollama" ? "Ollama extraction" : "Conservative text fallback"}
             </span>
           </div>
 
@@ -155,18 +117,18 @@ export default function ResultsPage() {
           SLSI & EDB Compliance Gaps
         </h3>
         <p className="mb-6 text-xs text-slate-500 dark:text-slate-400">
-          Actionable checklist of items required to achieve 100% export readiness.
+          Preliminary action list from draft rules; verify with SLSI, EDB and destination-market experts.
         </p>
 
         <div className="space-y-4">
-          {data.missingItems.map((item, idx) => (
+          {data.missingItems.length ? data.missingItems.map((item, idx) => (
             <ComplianceGap
               key={idx}
               title={item.title}
               description={item.description}
               severity={item.severity}
             />
-          ))}
+          )) : <p className="text-sm text-slate-500">No gaps were detected in the available evidence. This is not a certification decision.</p>}
         </div>
       </div>
 
@@ -187,16 +149,16 @@ export default function ResultsPage() {
             description="Formatted specification sheet with extracted attributes, tariff codes, and materials."
             actionLabel="Download PDF Spec"
             actionIcon={Download}
-            href={data.documents.specSheetUrl}
+            href={`/api/generate-pdf?analysisId=${id}&type=specSheet`}
           />
           <DocumentCard
             icon={FileCheck2}
             title="Export Readiness Checklist"
             status="Ready"
-            description="SLSI 81 checklist with verification status for customs clearance."
+            description="Draft readiness checklist based on available evidence; expert verification is required."
             actionLabel="Download PDF Checklist"
             actionIcon={Download}
-            href={data.documents.checklistUrl}
+            href={`/api/generate-pdf?analysisId=${id}&type=checklist`}
           />
           <DocumentCard
             icon={Receipt}
@@ -205,7 +167,7 @@ export default function ResultsPage() {
             description="Standardized export invoice template with buyer terms and pricing breakdown."
             actionLabel="Download PDF Invoice"
             actionIcon={Download}
-            href={data.documents.invoiceUrl}
+            href={`/api/generate-pdf?analysisId=${id}&type=invoice`}
           />
         </div>
       </div>

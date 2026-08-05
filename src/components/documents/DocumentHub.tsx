@@ -29,7 +29,7 @@ export function DocumentHub({ documents, attributes, compliance }: DocumentHubPr
     {
       title: 'Proforma Invoice Template',
       icon: Receipt,
-      desc: 'Compliant commercial invoice layout with HS codes and FOB terms.',
+      desc: 'Draft commercial invoice layout with fields requiring exporter review.',
       type: 'invoice',
     },
   ];
@@ -96,7 +96,7 @@ export function DocumentHub({ documents, attributes, compliance }: DocumentHubPr
             Auto-Generated Export Documents (PDF)
           </h3>
           <p className="text-xs text-slate-400 mt-1">
-            Export-grade documents rendered with verified SLSI compliance and EDB standards.
+            Draft documents generated from preliminary checks; verify them with qualified authorities.
           </p>
         </div>
         <button

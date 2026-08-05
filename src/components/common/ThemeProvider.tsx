@@ -32,6 +32,8 @@ export function ThemeProvider({
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // Hydration-safe client initialization from persistent browser state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     const savedTheme = localStorage.getItem("exportready-theme") as Theme | null;
     if (savedTheme) {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, ArrowRight, ShieldCheck, Loader2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,23 +12,33 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
+    setError("");
+    const { error: authError } = await createClient().auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (authError) {
+      setError(authError.message);
+    } else {
       router.push("/dashboard");
-    }, 600);
+      router.refresh();
+    }
   };
 
-  const handleForgotPassword = (e: React.MouseEvent) => {
+  const handleForgotPassword = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (!email) {
       alert("Please enter your email address first.");
       return;
     }
-    setResetSent(true);
-    setTimeout(() => setResetSent(false), 4000);
+    setError("");
+    const redirectTo = `${window.location.origin}/auth/callback?next=/auth/reset-password`;
+    const { error: resetError } = await createClient().auth.resetPasswordForEmail(email, { redirectTo });
+    if (resetError) setError(resetError.message);
+    else setResetSent(true);
   };
 
   return (
@@ -54,6 +65,7 @@ export default function LoginPage() {
             Password reset link sent to {email}!
           </div>
         )}
+        {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-center text-xs font-bold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">{error}</div>}
 
         <form className="mt-8 space-y-6" onSubmit={handleLogin}>
           <div className="space-y-4 rounded-md shadow-sm">

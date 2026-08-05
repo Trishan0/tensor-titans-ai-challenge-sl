@@ -1,5 +1,9 @@
 # ExportReady — AI Export-Readiness Copilot for Sri Lankan SMEs
 
+> Results are preliminary guidance, not certification, customs clearance, legal advice, or SLSI/EDB endorsement. The current rules require domain review before public production use.
+
+The production architecture uses Supabase Auth/Postgres/private Storage and one Next.js deployment on Vercel. Follow [the deployment runbook](docs/DEPLOYMENT.md) and [rule governance process](docs/RULE_GOVERNANCE.md).
+
 ExportReady is an AI-powered web platform designed to help Sri Lankan Small & Medium Enterprises (garments, spices, handicrafts, food processors) achieve export compliance under Sri Lanka Standards Institution (SLSI) and Export Development Board (EDB) guidelines.
 
 ---

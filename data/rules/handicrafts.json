@@ -5,6 +5,7 @@
   "rules": [
     {
       "id": "handicraft_material_cert",
+      "check": "materialComposition",
       "requirement": "Sustainable Timber / Raw Material Declaration",
       "governingBody": "EDB",
       "severity": "warning",
@@ -12,6 +13,7 @@
     },
     {
       "id": "handicraft_origin",
+      "check": "countryOfOriginLabel",
       "requirement": "Authentic Sri Lankan Craft Seal & Country of Origin",
       "governingBody": "EDB",
       "severity": "critical",
@@ -19,6 +21,7 @@
     },
     {
       "id": "handicraft_dimensions",
+      "check": "netWeightOrDimensions",
       "requirement": "Dimensions & Packaging Specification",
       "governingBody": "SLSI",
       "severity": "info",
