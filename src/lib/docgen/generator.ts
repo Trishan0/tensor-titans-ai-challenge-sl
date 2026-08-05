@@ -1,4 +1,6 @@
-import { ComplianceReport, ExtractedProductAttributes, GeneratedDocumentsBundle } from '@/types';
+import { ComplianceReport, DocType, ExtractedProductAttributes, GeneratedDocumentsBundle } from '@/types';
+import { enhanceDocumentContent } from './enhancer';
+import { renderAllDocumentsPdf, renderChecklistPdf, renderInvoicePdf, renderSpecSheetPdf } from './renderer';
 
 /**
  * Member 2 Responsibility:
@@ -12,44 +14,64 @@ export async function generateExportDocuments(
 ): Promise<GeneratedDocumentsBundle> {
   const timestamp = new Date().toISOString().split('T')[0];
 
+  // Optional LLM enhancement step (falls back seamlessly if no key or error)
+  const enhanced = await enhanceDocumentContent(attributes, compliance);
+
   const specSheet = {
     title: `Export Specification Sheet — ${attributes.productName || 'SME Product'}`,
     exporterName,
-    category: attributes.category.toUpperCase(),
+    category: attributes.category.replace('_', ' ').toUpperCase(),
     hsCode: compliance.recommendedHsCode,
-    materials: attributes.materialComposition || ['Natural Organic Ingredients'],
-    dimensionsAndWeight: attributes.netWeightOrDimensions || 'Standard Pack',
+    materials: attributes.materialComposition && attributes.materialComposition.length > 0
+      ? attributes.materialComposition
+      : ['Export Grade Natural Ingredients/Materials'],
+    dimensionsAndWeight: attributes.netWeightOrDimensions || 'Standard Pack (Check SLSI Metric Rules)',
     packagingDetails: attributes.packagingType || 'Export-grade Sealed Pack',
     complianceCertifications: [
       `SLSI Compliance Score: ${compliance.overallScore}/100`,
-      `EDB Export Verification Status: ${compliance.status.replace('_', ' ').toUpperCase()}`,
+      `EDB Export Status: ${compliance.status.replace('_', ' ').toUpperCase()}`,
+      compliance.slsiReferenceDoc || 'SLSI Standard Guidelines',
     ],
     generatedAt: timestamp,
+    productSummary: enhanced.productSummary,
   };
 
+  // Build items from standard checks + missing requirements dynamically
+  const checklistItems = [
+    {
+      checklistItem: 'Country of Origin Tag ("Made in Sri Lanka")',
+      status: attributes.countryOfOriginLabel ? ('Completed' as const) : ('Action Required' as const),
+      notes: attributes.countryOfOriginLabel ? 'Verified on package' : 'Must print "Made in Sri Lanka" on primary packaging',
+    },
+    {
+      checklistItem: 'Customs Tariff HS Code Designation',
+      status: compliance.recommendedHsCode ? ('Completed' as const) : ('Pending' as const),
+      notes: `Assigned HS Code: ${compliance.recommendedHsCode}`,
+    },
+    {
+      checklistItem: 'SLSI Sector Standards Alignment',
+      status: compliance.overallScore >= 80 ? ('Completed' as const) : ('Action Required' as const),
+      notes: compliance.slsiReferenceDoc || 'Align with SLSI Category Guidelines',
+    },
+  ];
+
+  // Dynamically attach missing requirements with enhanced remediation advice
+  for (const req of compliance.missingRequirements) {
+    const remediation = enhanced.checklistRemediations[req.id] || req.remediationStep;
+    checklistItems.push({
+      checklistItem: req.title || `Requirement: ${req.field}`,
+      status: req.severity === 'critical' ? ('Action Required' as const) : ('Pending' as const),
+      notes: `[${req.governingBody}] ${remediation}`,
+    });
+  }
+
   const checklist = {
-    productId: `PROD-${Math.floor(1000 + Math.random() * 9000)}`,
-    items: [
-      {
-        checklistItem: 'Country of Origin Tag ("Made in Sri Lanka")',
-        status: attributes.countryOfOriginLabel ? ('Completed' as const) : ('Action Required' as const),
-        notes: attributes.countryOfOriginLabel ? 'Verified on package' : 'Must print on main export label',
-      },
-      {
-        checklistItem: 'HS Code Customs Designation',
-        status: compliance.recommendedHsCode ? ('Completed' as const) : ('Pending' as const),
-        notes: `Assigned HS Code: ${compliance.recommendedHsCode}`,
-      },
-      {
-        checklistItem: 'SLSI Quality Standard Alignment',
-        status: compliance.overallScore >= 80 ? ('Completed' as const) : ('Action Required' as const),
-        notes: compliance.slsiReferenceDoc || 'Check SLS guidelines',
-      },
-    ],
+    productId: `PROD-${attributes.category.slice(0, 3).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    items: checklistItems,
   };
 
   const invoice = {
-    invoiceNumber: `EXP-INV-${timestamp.replace(/-/g, '')}-001`,
+    invoiceNumber: `EXP-INV-${timestamp.replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`,
     exporterDetails: {
       companyName: exporterName,
       country: 'Sri Lanka',
@@ -62,14 +84,14 @@ export async function generateExportDocuments(
     },
     productDetails: [
       {
-        description: attributes.productName || 'Export Grade Product',
+        description: attributes.productName || `${attributes.category.toUpperCase()} SME Export Product`,
         hsCode: compliance.recommendedHsCode,
         quantity: 100,
         unitPriceUSD: 15.0,
         totalUSD: 1500.0,
       },
     ],
-    termsOfSale: 'FOB Colombo (Incoterms 2020)',
+    termsOfSale: enhanced.invoiceTermsNotes || 'FOB Colombo (Incoterms 2020) — Compliant with SLSI & EDB Export Regulations',
   };
 
   return {
@@ -77,4 +99,39 @@ export async function generateExportDocuments(
     checklist,
     invoice,
   };
+}
+
+export async function generateAndRenderPdf(
+  docType: DocType,
+  attributes: ExtractedProductAttributes,
+  compliance: ComplianceReport,
+  exporterName: string = 'Lanka SME Exporters Ltd.'
+): Promise<{ pdfBuffer: Buffer; filename: string }> {
+  const bundle = await generateExportDocuments(attributes, compliance, exporterName);
+  const dateStr = new Date().toISOString().split('T')[0];
+
+  let pdfBuffer: Buffer;
+  let filename: string;
+
+  switch (docType) {
+    case 'specSheet':
+      pdfBuffer = await renderSpecSheetPdf(bundle.specSheet);
+      filename = `ExportReady_SpecSheet_${dateStr}.pdf`;
+      break;
+    case 'checklist':
+      pdfBuffer = await renderChecklistPdf(bundle.checklist);
+      filename = `ExportReady_Checklist_${dateStr}.pdf`;
+      break;
+    case 'invoice':
+      pdfBuffer = await renderInvoicePdf(bundle.invoice);
+      filename = `ExportReady_ProformaInvoice_${dateStr}.pdf`;
+      break;
+    case 'all':
+    default:
+      pdfBuffer = await renderAllDocumentsPdf(bundle);
+      filename = `ExportReady_DocumentBundle_${dateStr}.pdf`;
+      break;
+  }
+
+  return { pdfBuffer, filename };
 }

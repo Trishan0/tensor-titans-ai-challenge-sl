@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { generateAndRenderPdf } from '@/lib/docgen/generator';
+import { DocType } from '@/types';
 
 export async function GET(request: Request) {
   try {
@@ -162,7 +164,6 @@ export async function GET(request: Request) {
     <p>Generated automatically by ExportReady AI SME Copilot | SLSI & EDB Compliance Engine</p>
   </div>
   <script>
-    // Auto-trigger browser print dialog to save as PDF if opened directly
     window.onload = function() {
       setTimeout(function() { window.print(); }, 500);
     };
@@ -184,12 +185,35 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { docType = 'spec', productName = 'Ceylon Cinnamon' } = body;
-    return NextResponse.json({
-      success: true,
-      downloadUrl: `/api/generate-pdf?type=${docType}&product=${encodeURIComponent(productName)}`,
+    const { docType = 'specSheet', attributes, compliance, exporterName } = body;
+
+    if (!attributes || !compliance) {
+      return NextResponse.json({
+        success: true,
+        downloadUrl: `/api/generate-pdf?type=${docType}`,
+      });
+    }
+
+    const { pdfBuffer, filename } = await generateAndRenderPdf(
+      docType as DocType,
+      attributes,
+      compliance,
+      exporterName || 'Lanka SME Exporters Ltd.'
+    );
+
+    return new Response(new Uint8Array(pdfBuffer), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Length': pdfBuffer.length.toString(),
+      },
     });
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to generate PDF' }, { status: 500 });
+  } catch (error: any) {
+    console.error('Error generating PDF document:', error);
+    return NextResponse.json(
+      { error: 'Failed to generate PDF document', details: error?.message || String(error) },
+      { status: 500 }
+    );
   }
 }
