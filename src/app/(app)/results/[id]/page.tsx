@@ -4,9 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import type { ComplianceReport, ExtractedProductAttributes } from "@/types";
 import {
   Download,
-  FileCheck2,
-  FileText,
-  Receipt,
   RotateCcw,
   Sparkles,
 } from "lucide-react";
@@ -143,30 +140,30 @@ export default async function ResultsPage({ params }: { params: Promise<{ id: st
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
           <DocumentCard
-            icon={FileText}
+            iconName="fileText"
             title="Technical Spec Sheet"
             status="Ready"
             description="Formatted specification sheet with extracted attributes, tariff codes, and materials."
             actionLabel="Download PDF Spec"
-            actionIcon={Download}
+            actionIconName="download"
             href={`/api/generate-pdf?analysisId=${id}&type=specSheet`}
           />
           <DocumentCard
-            icon={FileCheck2}
+            iconName="fileCheck"
             title="Export Readiness Checklist"
             status="Ready"
             description="Draft readiness checklist based on available evidence; expert verification is required."
             actionLabel="Download PDF Checklist"
-            actionIcon={Download}
+            actionIconName="download"
             href={`/api/generate-pdf?analysisId=${id}&type=checklist`}
           />
           <DocumentCard
-            icon={Receipt}
+            iconName="receipt"
             title="Proforma Invoice"
             status="Draft"
             description="Standardized export invoice template with buyer terms and pricing breakdown."
             actionLabel="Download PDF Invoice"
-            actionIcon={Download}
+            actionIconName="download"
             href={`/api/generate-pdf?analysisId=${id}&type=invoice`}
           />
         </div>
