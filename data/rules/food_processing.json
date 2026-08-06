@@ -5,6 +5,7 @@
   "rules": [
     {
       "id": "food_ingredients_list",
+      "check": "hasIngredientsList",
       "requirement": "Itemized Ingredients & Allergen Declaration",
       "governingBody": "SLSI",
       "severity": "critical",
@@ -12,6 +13,7 @@
     },
     {
       "id": "food_expiry_date",
+      "check": "hasExpiryAndBatchInfo",
       "requirement": "Manufacture & Expiry Date Formatting",
       "governingBody": "SLSI",
       "severity": "critical",
@@ -19,6 +21,7 @@
     },
     {
       "id": "food_nutritional_panel",
+      "check": "hasNutritionalPanel",
       "requirement": "Nutritional Information Panel",
       "governingBody": "SLSI",
       "severity": "warning",
@@ -26,6 +29,7 @@
     },
     {
       "id": "food_origin_tag",
+      "check": "countryOfOriginLabel",
       "requirement": "Country of Origin Tag",
       "governingBody": "EDB",
       "severity": "critical",

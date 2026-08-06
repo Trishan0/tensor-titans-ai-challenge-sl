@@ -10,7 +10,7 @@ import { renderAllDocumentsPdf, renderChecklistPdf, renderInvoicePdf, renderSpec
 export async function generateExportDocuments(
   attributes: ExtractedProductAttributes,
   compliance: ComplianceReport,
-  exporterName: string = 'Lanka SME Exporters Ltd.'
+  exporterName: string = 'Exporter name to be completed'
 ): Promise<GeneratedDocumentsBundle> {
   const timestamp = new Date().toISOString().split('T')[0];
 
@@ -28,9 +28,9 @@ export async function generateExportDocuments(
     dimensionsAndWeight: attributes.netWeightOrDimensions || 'Standard Pack (Check SLSI Metric Rules)',
     packagingDetails: attributes.packagingType || 'Export-grade Sealed Pack',
     complianceCertifications: [
-      `SLSI Compliance Score: ${compliance.overallScore}/100`,
-      `EDB Export Status: ${compliance.status.replace('_', ' ').toUpperCase()}`,
-      compliance.slsiReferenceDoc || 'SLSI Standard Guidelines',
+      `Preliminary readiness score: ${compliance.overallScore}/100`,
+      `Automated guidance status: ${compliance.status.replace('_', ' ').toUpperCase()}`,
+      `Ruleset: ${compliance.rulesetVersion} — domain review required`,
     ],
     generatedAt: timestamp,
     productSummary: enhanced.productSummary,
@@ -78,9 +78,9 @@ export async function generateExportDocuments(
       address: 'Industrial Zone, Colombo, Sri Lanka',
     },
     consigneeDetails: {
-      companyName: 'Global Import Partners Inc.',
-      country: 'United States / EU / APAC',
-      address: 'Trade Port Plaza, Buyer Terminal',
+      companyName: 'Consignee name to be completed',
+      country: 'Destination country to be completed',
+      address: 'Consignee address to be completed',
     },
     productDetails: [
       {
@@ -91,7 +91,7 @@ export async function generateExportDocuments(
         totalUSD: 1500.0,
       },
     ],
-    termsOfSale: enhanced.invoiceTermsNotes || 'FOB Colombo (Incoterms 2020) — Compliant with SLSI & EDB Export Regulations',
+    termsOfSale: enhanced.invoiceTermsNotes || 'Commercial terms to be reviewed and completed by the exporter.',
   };
 
   return {
@@ -105,7 +105,7 @@ export async function generateAndRenderPdf(
   docType: DocType,
   attributes: ExtractedProductAttributes,
   compliance: ComplianceReport,
-  exporterName: string = 'Lanka SME Exporters Ltd.'
+  exporterName: string = 'Exporter name to be completed'
 ): Promise<{ pdfBuffer: Buffer; filename: string }> {
   const bundle = await generateExportDocuments(attributes, compliance, exporterName);
   const dateStr = new Date().toISOString().split('T')[0];

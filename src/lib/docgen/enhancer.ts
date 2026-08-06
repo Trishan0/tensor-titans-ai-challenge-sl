@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { ComplianceReport, ExtractedProductAttributes } from '@/types';
-import { ENHANCER_OUTPUT_SCHEMA, EnhancedContent } from './enhancer-schema';
+import { EnhancedContent } from './enhancer-schema';
 
 export async function enhanceDocumentContent(
   attributes: ExtractedProductAttributes,
@@ -15,10 +15,9 @@ export async function enhanceDocumentContent(
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-      model: 'gemini-1.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
       generationConfig: {
         responseMimeType: 'application/json',
-        responseSchema: ENHANCER_OUTPUT_SCHEMA,
         temperature: 0.2,
       },
     });
@@ -40,7 +39,7 @@ Missing Requirements: ${JSON.stringify(compliance.missingRequirements)}
 Instructions:
 1. Provide a professional, formal 2-3 sentence product summary suitable for export trade spec sheets.
 2. Provide a JSON string map where keys are requirement IDs from missing requirements, and values are specific step-by-step remediation advice for Sri Lankan SMEs.
-3. Provide standard FOB export invoice terms and regulatory compliance statement.`;
+3. Provide neutral draft invoice notes. Do not claim certification, regulatory compliance, verified HS classification, or invent requirements beyond the supplied report.`;
 
     const result = await model.generateContent(prompt);
     const responseText = result.response.text();
@@ -60,7 +59,7 @@ Instructions:
     return {
       productSummary: parsed.productSummary || getFallbackSummary(attributes),
       checklistRemediations: parsedRemediations,
-      invoiceTermsNotes: parsed.invoiceTermsNotes || 'FOB Colombo (Incoterms 2020) — Compliant with SLSI & EDB Export Regulations',
+      invoiceTermsNotes: parsed.invoiceTermsNotes || 'Commercial terms to be reviewed and completed by the exporter.',
     };
   } catch (error) {
     console.warn('Gemini Document Enhancer fallback active:', error);
@@ -71,7 +70,7 @@ Instructions:
 function getFallbackSummary(attributes: ExtractedProductAttributes): string {
   const name = attributes.productName || attributes.subCategory || 'Premium Sri Lankan Product';
   const categoryStr = attributes.category.replace('_', ' ').toUpperCase();
-  return `Export-grade ${name} under category ${categoryStr}. Formulated and packaged in compliance with Sri Lanka Standards Institution (SLSI) guidelines and Export Development Board (EDB) specifications for global distribution.`;
+  return `${name} is recorded under the ${categoryStr} category from the evidence supplied by the exporter. All extracted values and preliminary rule checks require human review before the document is used for trade or regulatory purposes.`;
 }
 
 function getFallbackEnhancedContent(
@@ -86,6 +85,6 @@ function getFallbackEnhancedContent(
   return {
     productSummary: getFallbackSummary(attributes),
     checklistRemediations,
-    invoiceTermsNotes: 'FOB Colombo (Incoterms 2020) — Compliant with SLSI & EDB Export Regulations',
+    invoiceTermsNotes: 'Commercial terms to be reviewed and completed by the exporter.',
   };
 }

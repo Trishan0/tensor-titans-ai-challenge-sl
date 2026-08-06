@@ -4,7 +4,7 @@ export default function ScoreGauge({ score }: { score: number }) {
   const color = score >= 80 ? "text-emerald-500" : score >= 50 ? "text-amber-500" : "text-rose-500";
   const badge =
     score >= 80
-      ? { label: "Export Ready", classes: "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-100 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" }
+      ? { label: "High preliminary readiness", classes: "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-100 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300" }
       : score >= 50
       ? { label: "Action Required", classes: "bg-amber-50 dark:bg-amber-950/40 border-amber-100 dark:border-amber-800 text-amber-700 dark:text-amber-300" }
       : { label: "Needs Work", classes: "bg-rose-50 dark:bg-rose-950/40 border-rose-100 dark:border-rose-800 text-rose-700 dark:text-rose-300" };

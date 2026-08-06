@@ -18,7 +18,7 @@ import {
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/upload", label: "Product Upload", icon: UploadCloud },
-  { href: "/results/demo-001", label: "Results", icon: CheckCircle2 },
+  { href: "/archives", label: "Results", icon: CheckCircle2 },
   { href: "/archives", label: "Archives", icon: History },
 ];
 
@@ -152,10 +152,10 @@ export function Sidebar() {
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 p-3">
                   <div>
                     <p className="font-bold text-slate-900 dark:text-slate-100">SLSI Rule Engine Version</p>
-                    <p className="text-[10px] text-slate-400">Sri Lanka Standards Institute 2026</p>
+                    <p className="text-[10px] text-slate-400">Preliminary internal requirements</p>
                   </div>
                   <span className="rounded bg-emerald-50 dark:bg-emerald-950 px-2 py-1 text-[10px] font-bold text-emerald-600">
-                    v2.4 Active
+                    Draft 2026-08
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 p-3">

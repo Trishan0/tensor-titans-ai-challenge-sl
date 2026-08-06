@@ -1,5 +1,4 @@
 import { ComplianceReport } from '@/types';
-import { Award, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export function ScoreCard({ report }: { report: ComplianceReport }) {
   const getBadgeColor = () => {

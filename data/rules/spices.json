@@ -5,6 +5,7 @@
   "rules": [
     {
       "id": "spice_hs_code",
+      "check": "hsCodeDetected",
       "requirement": "Valid HS Code Designation",
       "governingBody": "EDB",
       "severity": "critical",
@@ -12,6 +13,7 @@
     },
     {
       "id": "spice_net_weight",
+      "check": "netWeightOrDimensions",
       "requirement": "Net Weight & Metric Unit Declaration",
       "governingBody": "SLSI",
       "severity": "critical",
@@ -19,6 +21,7 @@
     },
     {
       "id": "spice_origin_tag",
+      "check": "countryOfOriginLabel",
       "requirement": "Country of Origin Tag ('Made in Sri Lanka' / 'Pure Ceylon')",
       "governingBody": "EDB",
       "severity": "critical",
@@ -26,6 +29,7 @@
     },
     {
       "id": "spice_moisture_content",
+      "check": "visibleQualityMarkers",
       "requirement": "Moisture & Quality Grade Certification",
       "governingBody": "SLSI",
       "severity": "warning",

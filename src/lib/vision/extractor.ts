@@ -1,6 +1,8 @@
 import { ExtractedProductAttributes, ProductCategory } from '@/types';
 import { VISION_OUTPUT_SCHEMA, VISION_EXTRACTION_SYSTEM_PROMPT, ALLOWED_CATEGORIES } from './schema';
 import { isOllamaAvailable, generateWithOllama } from '@/lib/ollama/client';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { z } from 'zod';
 
 export { VISION_OUTPUT_SCHEMA, VISION_EXTRACTION_SYSTEM_PROMPT, ALLOWED_CATEGORIES };
 
@@ -19,11 +21,21 @@ export async function extractProductAttributes(
 ): Promise<ExtractedProductAttributes> {
   const apiKey = process.env.GEMINI_API_KEY;
 
-  // 1. If Gemini API Key is configured, use Gemini 1.5 Flash
+  // 1. If Gemini API Key is configured, use Gemini multimodal extraction.
   if (apiKey) {
     try {
-      // Live Gemini Call
-      return getMockExtractedAttributes(declaredCategory || 'spices', textDescription);
+      const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+        model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+        generationConfig: { responseMimeType: 'application/json' },
+      });
+      const prompt = `${VISION_EXTRACTION_SYSTEM_PROMPT}\nDeclared Category: ${declaredCategory || 'spices'}\nProduct Description: ${textDescription || 'No text supplied.'}`;
+      const parts: Parameters<typeof model.generateContent>[0] = [prompt];
+      if (imageBufferBase64) {
+        const match = imageBufferBase64.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+        if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+      }
+      const result = await model.generateContent(parts);
+      return normalizeExtracted(JSON.parse(result.response.text()), declaredCategory, textDescription, 'gemini');
     } catch (error) {
       console.error('[VisionExtractor] Error extracting via Gemini API:', error);
     }
@@ -44,55 +56,75 @@ export async function extractProductAttributes(
       });
 
       if (jsonResponse) {
-        const parsed = JSON.parse(jsonResponse);
-        return {
-          category: parsed.category || declaredCategory || 'spices',
-          subCategory: parsed.subCategory || 'SME Export Item',
-          productName: parsed.productName || textDescription.substring(0, 30) || 'Sri Lankan SME Item',
-          materialComposition: parsed.materialComposition || ['Natural Ingredients'],
-          packagingType: parsed.packagingType || 'Export Container',
-          netWeightOrDimensions: parsed.netWeightOrDimensions || 'Standard Size',
-          countryOfOriginLabel: Boolean(parsed.countryOfOriginLabel),
-          hsCodeDetected: parsed.hsCodeDetected || '0906.11',
-          hasIngredientsList: Boolean(parsed.hasIngredientsList),
-          hasExpiryAndBatchInfo: Boolean(parsed.hasExpiryAndBatchInfo),
-          hasNutritionalPanel: Boolean(parsed.hasNutritionalPanel),
-          hasCareInstructions: Boolean(parsed.hasCareInstructions),
-          visibleQualityMarkers: parsed.visibleQualityMarkers || ['Quality Checked'],
-          warningsOrDefects: parsed.warningsOrDefects || [],
-          extractedAt: new Date().toISOString(),
-        };
+        return normalizeExtracted(JSON.parse(jsonResponse), declaredCategory, textDescription, 'ollama');
       }
     } catch (err) {
       console.warn('[VisionExtractor] Ollama extraction failed, using structured fallback:', err);
     }
   }
 
-  // 3. Fallback for zero-setup offline testing
-  return getMockExtractedAttributes(declaredCategory || 'spices', textDescription);
+  // 3. Conservative text-only fallback. Unknown fields remain unknown/false.
+  return getTextFallbackAttributes(declaredCategory || 'spices', textDescription);
 }
 
-function getMockExtractedAttributes(
+const extractedSchema = z.object({
+  category: z.enum(ALLOWED_CATEGORIES).optional(),
+  subCategory: z.string().nullable().optional(),
+  productName: z.string().nullable().optional(),
+  materialComposition: z.array(z.string()).optional(),
+  packagingType: z.string().nullable().optional(),
+  netWeightOrDimensions: z.string().nullable().optional(),
+  countryOfOriginLabel: z.boolean().optional(),
+  hsCodeDetected: z.string().nullable().optional(),
+  hasIngredientsList: z.boolean().optional(),
+  hasExpiryAndBatchInfo: z.boolean().optional(),
+  hasNutritionalPanel: z.boolean().optional(),
+  hasCareInstructions: z.boolean().optional(),
+  visibleQualityMarkers: z.array(z.string()).optional(),
+  warningsOrDefects: z.array(z.string()).optional(),
+});
+
+function normalizeExtracted(raw: unknown, declaredCategory: ProductCategory | undefined, description: string, extractionSource: 'gemini' | 'ollama'): ExtractedProductAttributes {
+  const parsed = extractedSchema.parse(raw);
+  return {
+    category: parsed.category || declaredCategory || 'spices',
+    subCategory: parsed.subCategory || undefined,
+    productName: parsed.productName || description.trim().slice(0, 80) || 'Unnamed product',
+    materialComposition: parsed.materialComposition || [],
+    packagingType: parsed.packagingType || undefined,
+    netWeightOrDimensions: parsed.netWeightOrDimensions || undefined,
+    countryOfOriginLabel: parsed.countryOfOriginLabel === true,
+    hsCodeDetected: parsed.hsCodeDetected || undefined,
+    hasIngredientsList: parsed.hasIngredientsList === true,
+    hasExpiryAndBatchInfo: parsed.hasExpiryAndBatchInfo === true,
+    hasNutritionalPanel: parsed.hasNutritionalPanel === true,
+    hasCareInstructions: parsed.hasCareInstructions === true,
+    visibleQualityMarkers: parsed.visibleQualityMarkers || [],
+    warningsOrDefects: parsed.warningsOrDefects || [],
+    extractedAt: new Date().toISOString(), extractionSource, confidence: 0.8,
+  };
+}
+
+function getTextFallbackAttributes(
   category: ProductCategory,
   description: string
 ): ExtractedProductAttributes {
+  const lower = description.toLowerCase();
+  const weight = description.match(/\b\d+(?:\.\d+)?\s?(?:mg|g|kg|ml|l|cm|mm|m)\b/i)?.[0];
   return {
     category,
-    subCategory: category === 'spices' ? 'Ceylon Cinnamon Quills' : 'Handicraft Artifact',
-    productName: description.substring(0, 40) || 'Sri Lankan SME Export Item',
-    materialComposition: category === 'garments' ? ['100% Organic Cotton'] : ['Natural Organic Spice'],
-    packagingType: 'Pouch / Glass Jar Packaging',
-    netWeightOrDimensions: '250g',
-    countryOfOriginLabel: description.toLowerCase().includes('sri lanka'),
-    hsCodeDetected: category === 'spices' ? '0906.11' : '6109.10',
-    hasIngredientsList: category === 'food_processing' || category === 'spices',
-    hasExpiryAndBatchInfo: category === 'food_processing' || category === 'spices',
-    hasNutritionalPanel: category === 'food_processing',
-    hasCareInstructions: category === 'garments',
-    visibleQualityMarkers: ['SLS Quality Seal Visible', 'Clean Packaging'],
-    warningsOrDefects: description.toLowerCase().includes('weight')
-      ? []
-      : ['Missing explicit net weight declaration on label'],
+    productName: description.trim().slice(0, 80) || 'Unnamed product',
+    materialComposition: [], packagingType: undefined,
+    netWeightOrDimensions: weight,
+    countryOfOriginLabel: lower.includes('sri lanka') || lower.includes('pure ceylon'),
+    hsCodeDetected: description.match(/\b\d{4}(?:\.\d{2})?\b/)?.[0],
+    hasIngredientsList: lower.includes('ingredients:'),
+    hasExpiryAndBatchInfo: /\b(exp|expiry|best before|batch|lot)\b/.test(lower),
+    hasNutritionalPanel: lower.includes('nutrition'),
+    hasCareInstructions: /\b(wash|care instruction|do not bleach)\b/.test(lower),
+    visibleQualityMarkers: [],
+    warningsOrDefects: ['Image attributes were not AI-extracted; review all fields manually.'],
     extractedAt: new Date().toISOString(),
+    extractionSource: 'text_fallback', confidence: 0.35,
   };
 }

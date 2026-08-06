@@ -5,17 +5,17 @@ import { ChecklistPdfDocument, InvoicePdfDocument, SpecSheetPdfDocument } from '
 
 export async function renderSpecSheetPdf(data: ProductSpecSheet): Promise<Buffer> {
   const element = SpecSheetPdfDocument({ data }) as React.ReactElement;
-  return await renderToBuffer(element as any);
+  return await renderToBuffer(element as Parameters<typeof renderToBuffer>[0]);
 }
 
 export async function renderChecklistPdf(data: ExportReadinessChecklist): Promise<Buffer> {
   const element = ChecklistPdfDocument({ data }) as React.ReactElement;
-  return await renderToBuffer(element as any);
+  return await renderToBuffer(element as Parameters<typeof renderToBuffer>[0]);
 }
 
 export async function renderInvoicePdf(data: InvoiceTemplate): Promise<Buffer> {
   const element = InvoicePdfDocument({ data }) as React.ReactElement;
-  return await renderToBuffer(element as any);
+  return await renderToBuffer(element as Parameters<typeof renderToBuffer>[0]);
 }
 
 export async function renderAllDocumentsPdf(bundle: GeneratedDocumentsBundle): Promise<Buffer> {

@@ -18,6 +18,12 @@ export interface RuleCheckResult {
   details?: string;
 }
 
+export interface RuleSourceReference {
+  ruleId: string;
+  sourceStatus: 'needs_domain_review';
+  reference: string;
+}
+
 export interface ComplianceReport {
   overallScore: number; // 0 - 100
   status: 'export_ready' | 'needs_revision' | 'non_compliant';
@@ -29,4 +35,8 @@ export interface ComplianceReport {
   slsiReferenceDoc?: string;
   edbReferenceDoc?: string;
   assessedAt: string;
+  ruleChecks: RuleCheckResult[];
+  sourceReferences: RuleSourceReference[];
+  rulesetVersion: string;
+  disclaimer: string;
 }

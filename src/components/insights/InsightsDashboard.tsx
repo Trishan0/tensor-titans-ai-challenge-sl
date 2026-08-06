@@ -1,7 +1,7 @@
 'use client';
 
 import { IndustryInsightSummary } from '@/types';
-import { TrendingDown, Users, AlertTriangle } from 'lucide-react';
+import { TrendingDown } from 'lucide-react';
 
 export function InsightsDashboard({ insights }: { insights: IndustryInsightSummary }) {
   return (

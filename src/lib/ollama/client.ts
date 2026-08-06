@@ -11,6 +11,13 @@ export interface OllamaGeneratePayload {
   imageBase64?: string;
 }
 
+interface OllamaRequestBody {
+  model: string;
+  prompt: string;
+  images?: string[];
+  stream: false;
+}
+
 export async function isOllamaAvailable(baseUrl: string = 'http://localhost:11434'): Promise<boolean> {
   try {
     const res = await fetch(`${baseUrl}/api/tags`, { method: 'GET', signal: AbortSignal.timeout(1500) });
@@ -32,14 +39,14 @@ export async function generateWithOllama({
     const images = imageBase64 ? [imageBase64.replace(/^data:image\/\w+;base64,/, '')] : undefined;
 
     // Try standard request first
-    const reqBody: any = {
+    const reqBody: OllamaRequestBody = {
       model,
       prompt: systemPrompt ? `${systemPrompt}\n\nUser Input:\n${prompt}` : prompt,
       images,
       stream: false,
     };
 
-    let res = await fetch(`${baseUrl}/api/generate`, {
+    const res = await fetch(`${baseUrl}/api/generate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(reqBody),
@@ -50,7 +57,7 @@ export async function generateWithOllama({
       return null;
     }
 
-    const data = await res.json();
+    const data = await res.json() as { response?: string };
     let textResponse: string = data.response || '';
 
     // Clean JSON markdown blocks if present
