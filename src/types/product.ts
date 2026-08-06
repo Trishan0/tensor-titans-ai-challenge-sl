@@ -16,6 +16,8 @@ export interface ExtractedProductAttributes {
   visibleQualityMarkers?: string[];
   warningsOrDefects?: string[];
   extractedAt: string;
+  extractionSource?: 'gemini' | 'ollama' | 'text_fallback';
+  confidence?: number;
 }
 
 export interface ProductUploadPayload {

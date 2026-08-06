@@ -9,7 +9,6 @@ import {
   ArrowRight,
   Lightbulb,
   Check,
-  FileText,
   Sparkles,
 } from "lucide-react";
 import { ProductCategory } from "@/types";
@@ -29,7 +28,6 @@ export function UploadForm({ onAnalyze, isLoading: externalLoading }: UploadForm
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [category, setCategory] = useState<ProductCategory>("spices");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -41,17 +39,13 @@ export function UploadForm({ onAnalyze, isLoading: externalLoading }: UploadForm
     setFile(picked);
     setPreview(URL.createObjectURL(picked));
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImageBase64(reader.result as string);
-    };
-    reader.readAsDataURL(picked);
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] },
     maxFiles: 1,
+    maxSize: 10 * 1024 * 1024,
   });
 
   async function handleSubmit(e: React.FormEvent) {
@@ -65,25 +59,45 @@ export function UploadForm({ onAnalyze, isLoading: externalLoading }: UploadForm
 
     try {
       if (onAnalyze) {
+        let imageBase64: string | undefined;
+        if (file) imageBase64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file);
+        });
         await onAnalyze({
           category,
           description,
           imageBase64: imageBase64 || undefined,
         });
       } else {
+        let imagePath: string | null = null;
+        if (file) {
+          const { createClient } = await import("@/lib/supabase/client");
+          const supabase = createClient();
+          const { data: { user } } = await supabase.auth.getUser();
+          if (!user) throw new Error("Your session expired. Please sign in again.");
+          const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[file.type];
+          if (!extension) throw new Error("Only JPG, PNG and WebP images are supported.");
+          imagePath = `${user.id}/${crypto.randomUUID()}.${extension}`;
+          const { error: uploadError } = await supabase.storage.from("product-images").upload(imagePath, file, { contentType: file.type, upsert: false });
+          if (uploadError) throw uploadError;
+        }
         const res = await fetch("/api/analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             category,
             description,
-            imageBase64: imageBase64 || undefined,
+            imagePath,
           }),
         });
         const data = await res.json();
         if (data.success) {
-          router.push(`/results/demo-001`);
+          router.push(`/results/${data.analysisId}`);
         } else {
+          if (imagePath) {
+            const { createClient } = await import("@/lib/supabase/client");
+            await createClient().storage.from("product-images").remove([imagePath]);
+          }
           throw new Error(data.error || "Analysis failed.");
         }
       }
@@ -107,7 +121,7 @@ export function UploadForm({ onAnalyze, isLoading: externalLoading }: UploadForm
               Select Export Category
             </h3>
             <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
-              Evaluates specific SLSI & EDB standards for your product sector.
+              Evaluates the current draft SLSI/EDB ruleset for your product sector.
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
@@ -238,7 +252,7 @@ export function UploadForm({ onAnalyze, isLoading: externalLoading }: UploadForm
               <h4 className="font-bold">What happens next?</h4>
             </div>
             <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Gemini Vision extracts product parameters, checks against SLSI/EDB rules engine, and generates PDF export spec sheets and checklists.
+              The configured extractor identifies product parameters, runs preliminary rules, and prepares draft PDF spec sheets and checklists for review.
             </p>
           </div>
         </div>

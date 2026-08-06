@@ -1,25 +1,43 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Check } from "lucide-react";
+import {
+  Loader2,
+  Check,
+  Download,
+  FileCheck2,
+  FileText,
+  Receipt,
+} from "lucide-react";
+
+type IconName = "fileText" | "fileCheck" | "receipt" | "download";
+
+const ICONS: Record<IconName, React.ElementType> = {
+  fileText: FileText,
+  fileCheck: FileCheck2,
+  receipt: Receipt,
+  download: Download,
+};
 
 export default function DocumentCard({
-  icon: Icon,
+  iconName,
   title,
   status,
   description,
   actionLabel,
-  actionIcon: ActionIcon,
+  actionIconName,
   href,
 }: {
-  icon: React.ElementType;
+  iconName: IconName;
   title: string;
   status: "Ready" | "Draft";
   description: string;
   actionLabel: string;
-  actionIcon: React.ElementType;
+  actionIconName: IconName;
   href: string;
 }) {
+  const Icon = ICONS[iconName];
+  const ActionIcon = ICONS[actionIconName];
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
 

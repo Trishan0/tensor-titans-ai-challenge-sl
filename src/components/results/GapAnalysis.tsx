@@ -1,12 +1,12 @@
 import { MissingRequirement } from '@/types';
-import { AlertTriangle, CheckCircle, Info } from 'lucide-react';
+import { AlertTriangle, CheckCircle } from 'lucide-react';
 
 export function GapAnalysis({ gaps }: { gaps: MissingRequirement[] }) {
   if (gaps.length === 0) {
     return (
       <div className="bg-emerald-950/40 border border-emerald-800/50 rounded-2xl p-6 text-center">
         <CheckCircle className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
-        <h4 className="text-lg font-bold text-emerald-200">Full Compliance Verified</h4>
+        <h4 className="text-lg font-bold text-emerald-200">No gaps detected in available evidence</h4>
         <p className="text-sm text-emerald-300/80 mt-1">
           No critical documentation or labeling gaps found against Sri Lankan export standards!
         </p>
