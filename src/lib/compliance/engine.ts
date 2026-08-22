@@ -104,7 +104,7 @@ export function evaluateCompliance(attributes: ExtractedProductAttributes): Comp
     passedRulesCount: passedCount,
     totalRulesCount: total,
     missingRequirements,
-    recommendedHsCode: attributes.hsCodeDetected || '0906.11 (General)',
+    recommendedHsCode: attributes.hsCodeDetected || 'Not determined — official verification required',
     slsiReferenceDoc: `SLS Standard Guidance for ${categoryRuleData.sectorName}`,
     edbReferenceDoc: `EDB Export Procedure Guide 2026`,
     assessedAt: new Date().toISOString(),
